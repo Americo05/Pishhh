@@ -25,9 +25,9 @@ def reply_to_matches_from(data):
         domainr = data["reply-to-email"].split("@")[-1].lower()
         domainf = data["from-email"].split("@")[-1].lower()
         if domainr != domainf:
-            return [finding("return-path", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domain": domainr})]
+            return [finding("reply-to", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domain": domainr})]
         else:
-            return [finding("return-path", "OK", "From matches Return-Path", {"from-domain": domainf, "reply-to-domain": domainr})]
+            return [finding("reply-to", "OK", "From matches Reply-to", {"from-domain": domainf, "reply-to-domain": domainr})]
         
 def auth_analyzer(data):
     errors={"fail": 3, 
