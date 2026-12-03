@@ -15,6 +15,10 @@ for jump in data["jumps"]:
     print(jump["ip"])
     print(jump["date"])
 print("-----------------")
-print("From matches Return-path:", analyzer.return_path_matches_from(data))
-print("From matches Reply-To:", analyzer.reply_to_matches_from(data))
-print(analyzer.auth_analyzer(data))
+
+findings = (
+    analyzer.return_path_matches_from(data) + analyzer.reply_to_matches_from(data) + analyzer.auth_analyzer(data)
+)
+
+for f in findings:
+    print("[" + f["severity"] + "] " + f["message"])
