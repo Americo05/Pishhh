@@ -17,4 +17,4 @@ for jump in data["jumps"]:
 print("-----------------")
 print("From matches Return-path:", analyzer.return_path_matches_from(data))
 print("From matches Reply-To:", analyzer.reply_to_matches_from(data))
-analyzer.auth_analyzer(data)
+print(analyzer.auth_analyzer(data))

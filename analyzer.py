@@ -1,26 +1,34 @@
-import re  
+def finding(check, severity, message, evidence=None):
+    return {
+        "check": check,
+        "severity": severity,
+        "message": message,
+        "evidence": evidence or {},
+    }
+
 def return_path_matches_from(data):
+
     if not data["return-path-email"] or not data["from-email"]:
-        return None
+        return [finding("return-path", "INFO", "Missing From or Return-Path, not checked")]
     else:
         domainf = data["from-email"].split("@")[-1].lower() #Split the email in 2 and takes the domain part after the @ symbol
         domainr = data["return-path-email"].split("@")[-1].lower()
         if domainf != domainr:
-            return False
+            return [finding("return-path", "LOW", "From doesn't match Return-Path. Weak signal: common in newsletters and bulk mail services", {"from-domain": domainf, "return-path-domain": domainr})]
         else:
-            return True
+            return [finding("return-path", "OK", "From matches Return-Path", {"from-domain": domainf, "return-path-domain": domainr})]
 
 def reply_to_matches_from(data):
     if not data["reply-to-email"] or not data["from-email"]:
-        return None
+        return [finding("reply-to", "INFO", "Missing From or Reply-To, not checked")]
     else:
         domainr = data["reply-to-email"].split("@")[-1].lower()
         domainf = data["from-email"].split("@")[-1].lower()
         if domainr != domainf:
-            return False
+            return [finding("return-path", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domain": domainr})]
         else:
-            return True
-
+            return [finding("return-path", "OK", "From matches Return-Path", {"from-domain": domainf, "reply-to-domain": domainr})]
+        
 def auth_analyzer(data):
     errors={"fail": 3, 
             "softfail": 2,
@@ -31,18 +39,20 @@ def auth_analyzer(data):
             "policy": 1
             }
     #Dictionary from 1 to 3 1-Weak 2-Alarming 3-Critical 
+    results=[]
     for key, value in data["auth"].items():
         if value == "pass":
-            print("[OK]",key.upper(),": pass")
+            results.append(finding("auth", "OK", key.upper() + ": " + value, {"mechanism": key, "result": value}))
             continue
 
         if value is None:
-            print("[INFO]",key.upper(),": no result found")
+            results.append(finding("auth", "INFO", key.upper() + ": no result found, not checked", {"mechanism": key, "result": value}))
         elif value in errors and errors[value] == 3:
-            print("[CRITICAL]",key.upper(),":",value," The email failed authentication and may be spoofed")
+            results.append(finding("auth", "CRITICAL", key.upper() + ": " + value + " The email failed authentication and may be spoofed", {"mechanism": key, "result": value}))
         elif value in errors and errors[value] == 2:
-            print("[WARNING]",key.upper(),":",value," The domain does not fully authorize this sender")
+            results.append(finding("auth", "WARNING", key.upper() + ": " + value + " The domain does not fully authorize this sender", {"mechanism": key, "result": value}))
         elif value in errors and errors[value] == 1:
-            print("[LOW]",key.upper(),":",value," Weak signal; the domain may lack protection or had an error")
+            results.append(finding("auth", "LOW", key.upper() + ": " + value + " Weak signal; the domain may lack protection or had an error", {"mechanism": key, "result": value}))
         else:
-            print("[UNKNOWN]",key.upper(),":",value," is not a recognized result. Check the original header")
+            results.append(finding("auth", "UNKNOWN", key.upper() + ": " + value + " is not a recognized result. Check the original header", {"mechanism": key, "result": value}))
+    return results
