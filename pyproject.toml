@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+[project]
+name = "pishhh"
+version = "0.1.0"
+description = "Phishing triage tool for SOC analysts: parses .eml files, extracts indicators and flags phishing signals."
+readme = "README.md"
+license = "MIT"
+requires-python = ">= 3.8"
+authors = [
+  {name = "Américo Sousa"},
+]
+[project.scripts]
+pishhh = "pishhh.main:main"
