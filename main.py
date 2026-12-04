@@ -1,9 +1,21 @@
 import extractor
 import analyzer
 import report
+import argparse
+from pathlib import Path
 
+parser = argparse.ArgumentParser(description="Processes .eml Files")
+parser.add_argument("file", type=Path, help="Path to the .eml file to analyze")
+args = parser.parse_args()
 
-data = extractor.extract("Samples/email.eml")
+if args.file.exists() is False:
+    parser.error(f"The file {args.file} wasn't found")
+
+if args.file.suffix != ".eml":
+    print("Warning:",args.file, "does not have a .eml extension, results may be incomplete.")
+
+data = extractor.extract(args.file)
+
 findings = (
     analyzer.return_path_matches_from(data)
     + analyzer.reply_to_matches_from(data)
