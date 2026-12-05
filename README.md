@@ -31,7 +31,7 @@ The report starts with a summary count per severity and lists findings from most
 Running Pishhh on a fake phishing email that claims to come from `examplebank.com`:
  
 ```
-$ python main.py samples/fake_phishing.eml
+$ pishhh samples/fake_phishing.eml
 Summary - CRITICAL: 1 WARNING: 2 LOW: 2
 Date: Mon, 30 Nov 2026 17:14:20 +0000
 From: Example Bank Security <security@examplebank.com>
