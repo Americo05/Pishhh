@@ -71,7 +71,7 @@ Reading the route from the bottom up: the lowest `Received` header claims the em
  
 ## Installation
 
-Requires Python 3.8 or newer. Pishhh only uses the Python standard library.
+Requires Python 3.8 or newer. Pishhh depends on BeautifulSoup, which pip installs automatically.
 
 Install it directly from GitHub, ideally inside a virtual environment:
 
