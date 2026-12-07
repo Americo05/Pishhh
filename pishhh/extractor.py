@@ -1,7 +1,9 @@
 from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
+from bs4 import BeautifulSoup
 import re  
+from urllib.parse import urlsplit
 
 def extract(path):
     with open(path, "rb") as email_file:
@@ -20,19 +22,44 @@ def extract(path):
         "reply-to-email": parseaddr(msg["reply-to"])[1] if msg["reply-to"] else None,
         "body": None, 
         "authentication-results": msg.get_all("Authentication-Results") or [],
-        "dkim-signature": msg["DKIM-Signature"],
         "received": msg.get_all("Received") or [],
         "jumps": [],
+        "auth": {},
+        "links": [],
     }
-
     body = msg.get_body(preferencelist=("html", "plain"))
     if body is not None:
         data["body"] = body.get_content()
+        data["links"] = extract_links(data["body"])
+    data["auth"] = extract_auth(data["authentication-results"])
+    data["jumps"] = extract_received(data["received"])
+    return data
 
+def extract_links(body):
+    links = []
+    soup = BeautifulSoup(body, "html.parser")
+    for link in soup.find_all("a"):
+        found = {}
+        found["href"] = link.get("href")
+        found["text"] = link.get_text(strip=True)
+        found["domain"] = None   # stays None when there is no website domain
+
+        href = found["href"]
+        if href and not href.startswith(("#", "/")):
+            parts = urlsplit(href)
+            if parts.scheme == "":
+                # No scheme (e.g. "example.com/page"): add one so urlsplit finds the domain
+                parts = urlsplit("http://" + href)
+            if parts.netloc:
+                found["domain"] = parts.netloc.lower()
+
+        links.append(found)
+    return links
+
+def extract_auth(auth_headers):
     auth = {"spf": None, "dkim": None, "dmarc": None}
-    results = data["authentication-results"]
-    if results:       
-        trusted = results[0] #Only trust the first AuthResult since spoofed results would be under     
+    if auth_headers:       
+        trusted = auth_headers[0] #Only trust the first AuthResult since spoofed results would be under     
 
         found_spf = re.findall(r"\bspf=(\w+)", trusted)
         auth["spf"] = found_spf[0] if found_spf else None
@@ -42,9 +69,11 @@ def extract(path):
 
         found_dmarc = re.findall(r"\bdmarc=(\w+)", trusted)
         auth["dmarc"] = found_dmarc[0] if found_dmarc else None
-    data["auth"] = auth
+    return auth
 
-    for received in data["received"]:
+def extract_received(received_headers):
+    jumps = []
+    for received in received_headers:
         jump = {}   
 
         jump["raw"] = received
@@ -60,6 +89,5 @@ def extract(path):
         found_by = re.findall(r"\bby\s+(\S+)", received)
         jump["by"] = found_by[0] if found_by else None
 
-        data["jumps"].append(jump)
-
-    return data
+        jumps.append(jump)
+    return jumps 
