@@ -1,3 +1,4 @@
+import ipaddress
 def finding(check, severity, message, evidence=None):
     return {
         "check": check,
@@ -56,3 +57,29 @@ def auth_analyzer(data):
         else:
             results.append(finding("auth", "UNKNOWN", key.upper() + ": " + value + " is not a recognized result. Check the original header", {"mechanism": key, "result": value}))
     return results
+
+def analyze_links(data):
+    results=[]
+    clean = 0
+    if not data["links"]:
+        results.append(finding("link", "INFO", "No links found on the file"))
+    else:
+        for link in data["links"]:
+            flagged = False
+            if link["domain"] is None: 
+                continue
+            if is_ip(link["domain"]):
+                flagged = True
+                results.append(finding("link", "WARNING", "domain: " + link["domain"] + " Link points to an IP address instead of a domain", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
+            if not flagged:
+                clean += 1
+            print(link["domain"])
+        results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(len(data["links"])), {"all-links": str(len(data["links"])),"clean-links": str(clean)})) 
+    return results
+
+def is_ip(domain):
+    try:
+        ipaddress.ip_address(domain)
+        return True
+    except ValueError:
+        return False

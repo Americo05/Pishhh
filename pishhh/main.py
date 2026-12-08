@@ -20,6 +20,7 @@ def main():
         analyzer.return_path_matches_from(data)
         + analyzer.reply_to_matches_from(data)
         + analyzer.auth_analyzer(data)
+        + analyzer.analyze_links(data)
     )
     report.show_report(data, findings)
 
