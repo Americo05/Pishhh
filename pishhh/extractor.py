@@ -43,18 +43,20 @@ def extract_links(body):
         found["href"] = link.get("href")
         found["text"] = link.get_text(strip=True)
         found["domain"] = None   # stays None when there is no website domain
+        found["scheme"] = None
 
         href = found["href"]
         if href and not href.startswith(("#", "/")):
             try:
                 parts = urlsplit(href)
+                found["scheme"] = parts.scheme.lower()
                 if parts.scheme == "":
                     # No scheme (e.g. "example.com/page"): add one so urlsplit finds the domain
                     parts = urlsplit("http://" + href)
                 found["domain"] = parts.hostname
             except ValueError:
                 pass # Malformed URL (e.g. broken IPv6): keep the link without a domain
-
+            
         links.append(found)
     return links
 

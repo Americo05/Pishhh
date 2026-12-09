@@ -1,4 +1,4 @@
-SEVERITY_ORDER = ["CRITICAL", "WARNING", "LOW", "INFO", "UNKNOWN", "OK"]
+from pishhh.indicators import SEVERITY_ORDER
 def show_report(data, findings):
     show_summary(findings)
     show_basic(data)

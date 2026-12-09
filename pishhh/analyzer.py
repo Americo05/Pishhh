@@ -1,4 +1,7 @@
 import ipaddress
+from pishhh.indicators import CLOUD_DOMAINS
+from pishhh.indicators import SCHEME_SEVERITY
+
 def finding(check, severity, message, evidence=None):
     return {
         "check": check,
@@ -6,14 +9,6 @@ def finding(check, severity, message, evidence=None):
         "message": message,
         "evidence": evidence or {},
     }
-
-CLOUD_DOMAINS= [
-    "amazonaws.com",
-    "storage.googleapis.com",
-    "firebasestorage.googleapis.com",
-    "blob.core.windows.net",
-    "r2.dev"
-    ]
 
 def return_path_matches_from(data):
 
@@ -74,17 +69,31 @@ def analyze_links(data):
     else:
         checked = 0
         for link in data["links"]:
-            flagged = False
-            if link["domain"] is None: 
+            # Anchors and unreadable links: nothing to check
+            if link["scheme"] is None:
                 continue
-            checked += 1    
-            if is_ip(link["domain"]):
+            checked += 1
+            flagged = False
+            evidence = {"href": link["href"], "text": link["text"], "scheme": link["scheme"], "domain": link["domain"]}
+
+            # Scheme check
+            severity = SCHEME_SEVERITY.get(link["scheme"], "UNKNOWN")
+            if severity != "OK":
                 flagged = True
-                results.append(finding("link", "WARNING", "Link points to an IP address instead of a domain", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
-            if is_cloud(link["domain"]):
-                flagged = True
-                results.append(finding("link", "WARNING", "Link points to a cloud storage service", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
-                
+                if link["scheme"] == "":
+                    results.append(finding("link", severity, "Link has no scheme", evidence))
+                else:
+                    results.append(finding("link", severity, "Link uses the '" + link["scheme"] + "' scheme", evidence))
+
+            # Domain checks
+            if link["domain"]:
+                if is_ip(link["domain"]):
+                    flagged = True
+                    results.append(finding("link", "WARNING", "Link points to an IP address instead of a domain", evidence))
+                if is_cloud(link["domain"]):
+                    flagged = True
+                    results.append(finding("link", "WARNING", "Link points to a cloud storage service", evidence))
+
             if not flagged:
                 clean += 1
         results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": str(checked),"clean-links": str(clean)})) 
