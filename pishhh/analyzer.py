@@ -7,6 +7,14 @@ def finding(check, severity, message, evidence=None):
         "evidence": evidence or {},
     }
 
+CLOUD_DOMAINS= [
+    "amazonaws.com",
+    "storage.googleapis.com",
+    "firebasestorage.googleapis.com",
+    "blob.core.windows.net",
+    "r2.dev"
+    ]
+
 def return_path_matches_from(data):
 
     if not data["return-path-email"] or not data["from-email"]:
@@ -64,17 +72,24 @@ def analyze_links(data):
     if not data["links"]:
         results.append(finding("link", "INFO", "No links found on the file"))
     else:
+        checked = 0
         for link in data["links"]:
             flagged = False
             if link["domain"] is None: 
                 continue
+            checked += 1    
             if is_ip(link["domain"]):
                 flagged = True
-                results.append(finding("link", "WARNING", "domain: " + link["domain"] + " Link points to an IP address instead of a domain", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
+                results.append(finding("link", "WARNING", "Link points to an IP address instead of a domain", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
+            if is_cloud(link["domain"]):
+                flagged = True
+                results.append(finding("link", "WARNING", "Link points to a cloud storage service", {"href": link["href"], "text": link["text"], "domain": link["domain"]})) 
+                
             if not flagged:
                 clean += 1
-            print(link["domain"])
-        results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(len(data["links"])), {"all-links": str(len(data["links"])),"clean-links": str(clean)})) 
+        results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": str(checked),"clean-links": str(clean)})) 
+
+
     return results
 
 def is_ip(domain):
@@ -83,3 +98,8 @@ def is_ip(domain):
         return True
     except ValueError:
         return False
+
+def is_cloud(domain):
+    suffixes = tuple("." + service for service in CLOUD_DOMAINS)
+    return domain in CLOUD_DOMAINS or domain.endswith(suffixes)
+    
