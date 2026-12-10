@@ -1,7 +1,7 @@
 import ipaddress
 from pishhh.indicators import CLOUD_DOMAINS
 from pishhh.indicators import SCHEME_SEVERITY
-
+from pishhh.indicators import SHORTENER_DOMAINS
 def finding(check, severity, message, evidence=None):
     return {
         "check": check,
@@ -90,12 +90,15 @@ def analyze_links(data):
                 if is_ip(link["domain"]):
                     flagged = True
                     results.append(finding("link", "WARNING", "Link points to an IP address instead of a domain", evidence))
-                if is_cloud(link["domain"]):
+                if matches_service(link["domain"], CLOUD_DOMAINS):
                     flagged = True
                     results.append(finding("link", "WARNING", "Link points to a cloud storage service", evidence))
                 if link["text_domain"] and not same_site(link["domain"], link["text_domain"]):
                     flagged = True
                     results.append(finding("link", "CRITICAL", "Link text shows " + link["text_domain"] + " but points to " + link["domain"], evidence))
+                if matches_service(link["domain"], SHORTENER_DOMAINS):
+                    flagged = True
+                    results.append(finding("link", "LOW", "This link is shortened", evidence))
             if not flagged:
                 clean += 1
         results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": str(checked),"clean-links": str(clean)})) 
@@ -118,7 +121,7 @@ def is_ip(domain):
     except ValueError:
         return False
 
-def is_cloud(domain):
-    suffixes = tuple("." + service for service in CLOUD_DOMAINS)
-    return domain in CLOUD_DOMAINS or domain.endswith(suffixes)
+def matches_service(domain, services):
+    suffixes = tuple("." + service for service in services)
+    return domain in services or domain.endswith(suffixes)
     
