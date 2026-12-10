@@ -42,6 +42,7 @@ def extract_links(body):
         found = {}
         found["href"] = link.get("href")
         found["text"] = link.get_text(strip=True)
+        found["text_domain"] = domain_from_text(found["text"])
         found["domain"] = None   # stays None when there is no website domain
         found["scheme"] = None
 
@@ -50,16 +51,33 @@ def extract_links(body):
             try:
                 parts = urlsplit(href)
                 found["scheme"] = parts.scheme.lower()
-                if parts.scheme == "":
-                    # No scheme (e.g. "example.com/page"): add one so urlsplit finds the domain
-                    parts = urlsplit("http://" + href)
-                found["domain"] = parts.hostname
+                found["domain"] = domain_from_url(href)
             except ValueError:
                 pass # Malformed URL (e.g. broken IPv6): keep the link without a domain
-            
         links.append(found)
     return links
 
+def domain_from_url(url):
+    try:
+        parts = urlsplit(url)
+        if parts.scheme == "":
+            parts = urlsplit("http://" + url)
+        return parts.hostname
+    except ValueError: 
+        return None
+
+def domain_from_text(text):
+    if not text or " " in text or "@" in text:
+        return None
+    domain = domain_from_url(text.strip(".,;:!?()[]<>\"'"))# Remove punctuation around the text
+    if domain is None:
+        return None
+    # A real domain has a dot and an extension made of letters ("pt", "com"),
+    # so texts like "Entrar" or "v1.2" are rejected
+    parts = domain.rsplit(".", 1)
+    if len(parts) < 2 or not parts[-1].isalpha() or len(parts[-1]) < 2:
+        return None
+    return domain
 def extract_auth(auth_headers):
     auth = {"spf": None, "dkim": None, "dmarc": None}
     if auth_headers:       
