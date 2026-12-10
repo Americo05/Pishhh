@@ -3,17 +3,19 @@ from pishhh import analyzer
 from pishhh import report
 import argparse
 from pathlib import Path
+import sys
 def main():
     parser = argparse.ArgumentParser(description="Processes .eml Files")
     parser.add_argument("file", type=Path, help="Path to the .eml file to analyze")
+    parser.add_argument("--json", action="store_true", help="Print the results as JSON instead of the text report")
+
     args = parser.parse_args()
 
     if not args.file.exists():
         parser.error(f"The file {args.file} wasn't found")
 
     if args.file.suffix.lower() != ".eml":
-        print("Warning:",args.file, "does not have a .eml extension, results may be incomplete.")
-
+        print("Warning:", args.file, "does not have a .eml extension, results may not be accurate.", file=sys.stderr)
     data = extractor.extract(args.file)
 
     findings = (
@@ -22,7 +24,10 @@ def main():
         + analyzer.auth_analyzer(data)
         + analyzer.analyze_links(data)
     )
-    report.show_report(data, findings)
-
+    if args.json:
+        report.show_json(data, findings, args.file)
+    else:
+        report.show_report(data, findings)
+        
 if __name__ == "__main__":
     main()

@@ -101,7 +101,7 @@ def analyze_links(data):
                     results.append(finding("link", "LOW", "This link is shortened", evidence))
             if not flagged:
                 clean += 1
-        results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": str(checked),"clean-links": str(clean)})) 
+        results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": checked,"clean-links":clean})) 
 
 
     return results

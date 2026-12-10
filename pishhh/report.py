@@ -1,22 +1,19 @@
 from pishhh.indicators import SEVERITY_ORDER
+import json
+from importlib.metadata import version
+from datetime import datetime, timezone
 def show_report(data, findings):
     show_summary(findings)
     show_basic(data)
     show_sortedfindings(findings)
 
 def show_summary(findings):
-    counts = {}
-    for severity in SEVERITY_ORDER: #Change list to dictionary and start every severity at zero, in report order
-        counts[severity] = 0
+    counts = count_severities(findings)
 
-    print("Summary -", end = " ")
-
-    for i in findings:
-        counts[i["severity"]] = counts.get(i["severity"], 0) + 1
+    print("Summary -", end=" ")
     for key, value in counts.items():
         if value > 0:
-            print(key + ":", value, end = " ")
-
+            print(key + ":", value, end=" ")
     print()
 
 def show_basic(data):
@@ -43,3 +40,33 @@ def show_sortedfindings(findings):
         print("[" + f["severity"] + "] " + f["message"])
         for key, value in f["evidence"].items():
             print(" ", key + ":", value)
+
+def show_json(data, findings, file):
+    result = {
+        "tool": "pishhh",
+        "version": version("pishhh"),
+        "file": str(file),
+        "analyzed_at": datetime.now(timezone.utc).isoformat(),
+        "summary": count_severities(findings),
+        "email": {
+            "date": data["date"],
+            "from": data["from"],
+            "to": data["to"],
+            "subject": data["subject"],
+            "return_path": data["return-path-email"],
+            "reply_to": data["reply-to-email"]
+            },
+        "hops": data["jumps"],
+        "links": data["links"],
+        "findings":  findings
+    }
+    findings_json = json.dumps(result, indent=2, ensure_ascii=False)
+    print(findings_json)
+
+def count_severities(findings):#Same as the show_summary without print so it doesnt break json
+    counts = {}
+    for severity in SEVERITY_ORDER: 
+        counts[severity] = 0
+    for i in findings:
+        counts[i["severity"]] = counts.get(i["severity"], 0) + 1
+    return counts
