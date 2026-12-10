@@ -93,14 +93,24 @@ def analyze_links(data):
                 if is_cloud(link["domain"]):
                     flagged = True
                     results.append(finding("link", "WARNING", "Link points to a cloud storage service", evidence))
-
+                if link["text_domain"] and not same_site(link["domain"], link["text_domain"]):
+                    flagged = True
+                    results.append(finding("link", "CRITICAL", "Link text shows " + link["text_domain"] + " but points to " + link["domain"], evidence))
             if not flagged:
                 clean += 1
         results.append(finding("link", "INFO", "There are " + str(clean) + " clean links out of " + str(checked), {"all-links": str(checked),"clean-links": str(clean)})) 
 
 
     return results
-
+def same_site(domain, text_domain):
+    if domain.startswith("www."):
+        domain = domain[4:]
+    if text_domain.startswith("www."):
+        text_domain = text_domain[4:]
+    # Same domain, or one is a subdomain of the other ("login.cgd.pt" and "cgd.pt").
+    # The dot stops "cgd.pt.fake.ru" and "fake-cgd.pt" from matching "cgd.pt".
+    return (domain == text_domain or domain.endswith("." + text_domain) or text_domain.endswith("." + domain))
+        
 def is_ip(domain):
     try:
         ipaddress.ip_address(domain)
