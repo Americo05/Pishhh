@@ -17,7 +17,7 @@ def return_path_matches_from(data):
     else:
         domainf = data["from-email"].split("@")[-1].lower() #Split the email in 2 and takes the domain part after the @ symbol
         domainr = data["return-path-email"].split("@")[-1].lower()
-        if domainf != domainr:
+        if not same_site(domainf, domainr):
             return [finding("return-path", "LOW", "From doesn't match Return-Path. Weak signal: common in newsletters and bulk mail services", {"from-domain": domainf, "return-path-domain": domainr})]
         else:
             return [finding("return-path", "OK", "From matches Return-Path", {"from-domain": domainf, "return-path-domain": domainr})]
@@ -28,7 +28,7 @@ def reply_to_matches_from(data):
     else:
         domainr = data["reply-to-email"].split("@")[-1].lower()
         domainf = data["from-email"].split("@")[-1].lower()
-        if domainr != domainf:
+        if not same_site(domainf, domainr):
             return [finding("reply-to", "WARNING", "From doesn't match Reply-To", {"from-domain": domainf, "reply-to-domain": domainr})]
         else:
             return [finding("reply-to", "OK", "From matches Reply-to", {"from-domain": domainf, "reply-to-domain": domainr})]
